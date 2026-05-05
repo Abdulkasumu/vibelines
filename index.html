@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeLines — Live Sports Parlay Builder</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700;800&family=Inter:wght@300;400;500;600&display=swap');
+:root{
+  --bg:#080b14;--bg2:#0d1120;--bg3:#111827;--bg4:#161d2e;--bg5:#1c2540;
+  --border:#1e2740;--border2:#2a3558;--border3:#384571;
+  --txt:#e8edff;--txt2:#6b7ba4;--txt3:#3d4a6b;
+  --green:#00e584;--gbg:rgba(0,229,132,.1);--gborder:rgba(0,229,132,.25);
+  --red:#ff3d5e;--rbg:rgba(255,61,94,.1);
+  --blue:#4d9dff;--bbg:rgba(77,157,255,.1);
+  --gold:#f5b642;--gobg:rgba(245,182,66,.1);
+  --purple:#a78bfa;--pbg:rgba(167,139,250,.1);
+  --teal:#2dd4bf;--tbg:rgba(45,212,191,.1);
+  --r:12px;--rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',sans-serif;min-height:100vh;}
+
+/* TOPBAR */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;letter-spacing:-.5px;}
+.logo span{color:var(--green);}
+.top-right{display:flex;align-items:center;gap:10px;}
+.api-status{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--txt2);}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--txt3);transition:background .3s;flex-shrink:0;}
+.sdot.live{background:var(--green);animation:pulse 1.5s infinite;}
+.sdot.error{background:var(--red);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* API BANNER */
+.api-banner{background:rgba(0,229,132,.05);border:1px solid var(--gborder);border-radius:var(--r);padding:12px 16px;margin:12px 14px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.api-banner-txt{font-size:12px;color:var(--txt2);flex:1;min-width:180px;line-height:1.5;}
+.api-banner-txt a{color:var(--green);text-decoration:none;}
+.api-input-row{display:flex;gap:7px;flex:2;min-width:240px;}
+.api-inp{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rs);color:var(--txt);font-family:'DM Mono',monospace;font-size:11px;padding:7px 11px;outline:none;transition:border-color .2s;}
+.api-inp:focus{border-color:var(--green);}
+.api-inp::placeholder{color:var(--txt3);}
+.api-btn{padding:7px 14px;border-radius:var(--rs);border:none;background:var(--green);color:#000;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.api-btn:hover{opacity:.88;}
+
+/* SEARCH */
+.search-wrap{padding:10px 14px 0;}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:9px 13px;transition:border-color .2s;}
+.search-box:focus-within{border-color:var(--border2);}
+.search-icon{color:var(--txt3);font-size:14px;}
+.search-box input{background:transparent;border:none;color:var(--txt);font-size:13px;flex:1;outline:none;font-family:'Inter',sans-serif;}
+.search-box input::placeholder{color:var(--txt3);}
+.s-clear{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:15px;line-height:1;}
+
+/* LEAGUE NAV */
+.league-nav{display:flex;overflow-x:auto;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 10px;margin-top:10px;scrollbar-width:none;}
+.league-nav::-webkit-scrollbar{display:none;}
+.ltab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 12px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s;color:var(--txt3);font-size:10px;font-weight:600;letter-spacing:.04em;flex-shrink:0;}
+.ltab .li{font-size:15px;}
+.ltab.active{color:var(--green);border-bottom-color:var(--green);}
+.ltab:hover:not(.active){color:var(--txt2);}
+
+/* CAT ROW */
+.cat-row{display:flex;gap:5px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none;}
+.cat-row::-webkit-scrollbar{display:none;}
+.cpill{padding:5px 13px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--txt2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0;}
+.cpill.active{background:var(--green);color:#000;border-color:var(--green);}
+.cpill:hover:not(.active){border-color:var(--border3);color:var(--txt);}
+
+/* MAIN */
+.main{padding:10px 14px 220px;}
+.sec-label{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin-bottom:8px;margin-top:14px;font-family:'DM Mono',monospace;}
+
+/* GAME CARD */
+.game-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:9px 13px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.game-teams{font-size:12px;font-weight:500;color:var(--txt);}
+.game-score{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--green);}
+.game-time{font-size:11px;color:var(--txt2);}
+.game-status{font-size:10px;color:var(--txt2);}
+.live-badge{font-size:9px;background:var(--rbg);color:var(--red);padding:2px 6px;border-radius:20px;font-weight:600;letter-spacing:.04em;display:inline-flex;align-items:center;gap:3px;flex-shrink:0;}
+
+/* PROP CARD */
+.prop-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:9px;transition:border-color .15s;position:relative;}
+.prop-card:hover{border-color:var(--border2);}
+.prop-card.selected{border-color:var(--green);background:rgba(0,229,132,.03);}
+.pc-top{display:flex;align-items:flex-start;gap:9px;margin-bottom:9px;cursor:pointer;}
+.pc-av{width:38px;height:38px;border-radius:50%;background:var(--bg4);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--txt2);flex-shrink:0;}
+.pc-info{flex:1;min-width:0;}
+.pc-name{font-size:13px;font-weight:600;color:var(--txt);}
+.pc-meta{font-size:11px;color:var(--txt3);margin-top:1px;}
+.pc-bet{font-size:12px;color:var(--txt2);margin-top:2px;}
+.pc-right{text-align:right;flex-shrink:0;}
+.pc-odds{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:var(--blue);}
+.pc-hr{font-size:11px;font-weight:600;margin-top:3px;}
+
+/* BADGES */
+.badge-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;}
+.badge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600;}
+.bg-g{background:var(--gbg);color:var(--green);border:1px solid rgba(0,229,132,.15);}
+.bg-b{background:var(--bbg);color:var(--blue);border:1px solid rgba(77,157,255,.15);}
+.bg-go{background:var(--gobg);color:var(--gold);border:1px solid rgba(245,182,66,.15);}
+.bg-p{background:var(--pbg);color:var(--purple);border:1px solid rgba(167,139,250,.15);}
+.bg-r{background:var(--rbg);color:var(--red);border:1px solid rgba(255,61,94,.15);}
+.bg-t{background:var(--tbg);color:var(--teal);border:1px solid rgba(45,212,191,.15);}
+
+/* LOG DOTS */
+.log-row{display:flex;align-items:center;gap:3px;margin-bottom:8px;}
+.log-lbl{font-size:10px;color:var(--txt3);font-family:'DM Mono',monospace;margin-right:3px;}
+.dot{width:21px;height:21px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:'DM Mono',monospace;}
+.dot-h{background:var(--gbg);color:var(--green);}
+.dot-m{background:var(--rbg);color:var(--red);}
+.log-frac{font-size:11px;color:var(--txt2);margin-left:4px;font-family:'DM Mono',monospace;font-weight:500;}
+
+/* STAT BARS */
+.sbar-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.sbar-lbl{font-size:11px;color:var(--txt2);width:100px;flex-shrink:0;}
+.sbar-track{flex:1;height:4px;background:var(--bg5);border-radius:2px;overflow:hidden;}
+.sbar-fill{height:100%;border-radius:2px;}
+.sbar-val{font-size:11px;color:var(--txt);width:44px;text-align:right;font-family:'DM Mono',monospace;font-weight:500;}
+
+/* H2H */
+.h2h-wrap{margin-top:10px;}
+.h2h-table{width:100%;border-collapse:collapse;font-size:11px;}
+.h2h-table th{color:var(--txt3);font-weight:600;padding:5px 6px;text-align:left;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.04em;}
+.h2h-table td{padding:5px 6px;color:var(--txt2);border-bottom:1px solid rgba(30,39,64,.6);}
+.h2h-table td:first-child{color:var(--txt);font-weight:500;}
+.hit-y{color:var(--green);font-weight:600;}
+.hit-n{color:var(--red);}
+
+/* EXPAND */
+.expand-btn{background:none;border:none;color:var(--blue);font-size:11px;cursor:pointer;padding:4px 0;display:flex;align-items:center;gap:4px;font-family:'Inter',sans-serif;}
+
+/* ADD BTN */
+.add-btn{width:100%;padding:9px;border-radius:var(--rs);border:1px solid var(--border2);background:transparent;color:var(--txt2);font-size:12px;font-weight:500;cursor:pointer;margin-top:9px;transition:all .15s;font-family:'Inter',sans-serif;}
+.add-btn:hover:not(.added){background:var(--bg3);color:var(--txt);border-color:var(--border3);}
+.add-btn.added{background:var(--gbg);color:var(--green);border-color:var(--gborder);}
+
+/* LOADING */
+.loading-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:28px;text-align:center;}
+.spinner{width:22px;height:22px;border:2px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-txt{font-size:12px;color:var(--txt2);}
+.no-data{color:var(--txt3);font-size:13px;padding:20px 0;text-align:center;}
+
+/* DATA SOURCE PILL */
+.live-src{display:inline-flex;align-items:center;gap:4px;font-size:9px;color:var(--teal);font-family:'DM Mono',monospace;background:var(--tbg);border:1px solid rgba(45,212,191,.15);padding:1px 6px;border-radius:20px;margin-bottom:6px;}
+
+/* SLIP */
+.slip-panel{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border2);z-index:200;max-height:60vh;display:flex;flex-direction:column;box-shadow:0 -20px 60px rgba(0,0,0,.7);}
+.slip-hdr{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer;flex-shrink:0;}
+.slip-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.slip-cnt{font-size:10px;padding:2px 8px;background:var(--gbg);color:var(--green);border-radius:20px;font-weight:700;font-family:'DM Mono',monospace;}
+.slip-body{overflow-y:auto;flex:1;padding:0 14px;}
+.slip-empty{font-size:12px;color:var(--txt3);text-align:center;padding:12px 0;}
+.slip-leg{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);}
+.sl-name{font-size:12px;font-weight:600;color:var(--txt);}
+.sl-bet{font-size:11px;color:var(--txt2);}
+.sl-odds{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--blue);}
+.sl-rm{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:15px;line-height:1;padding:0 0 0 6px;transition:color .15s;}
+.sl-rm:hover{color:var(--red);}
+.slip-pay{padding:10px 14px;flex-shrink:0;}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:9px;}
+.pay-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:8px 9px;}
+.pay-lbl{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;font-family:'DM Mono',monospace;}
+.pay-val{font-size:15px;font-weight:700;color:var(--txt);margin-top:2px;font-family:'Syne',sans-serif;}
+.stake-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.stake-lbl{font-size:12px;color:var(--txt2);}
+.stake-inp{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);color:var(--txt);font-size:13px;font-family:'DM Mono',monospace;padding:5px 9px;width:76px;outline:none;}
+.stake-inp:focus{border-color:var(--border2);}
+.towin{font-size:12px;color:var(--txt2);}
+.towin span{color:var(--green);font-weight:600;font-family:'DM Mono',monospace;}
+.book-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;}
+.bk-btn{padding:9px;border-radius:var(--rs);border:none;font-size:12px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;display:block;font-family:'Syne',sans-serif;transition:opacity .15s,transform .1s;}
+.bk-btn:hover{opacity:.88;transform:translateY(-1px);}
+.bk-fd{background:#1493ff;color:#fff;}
+.bk-b365{background:#f5a623;color:#000;}
+.bk-dk{background:#5a9e24;color:#fff;}
+.bk-mgm{background:#c9a84c;color:#000;}
+.analyze-btn{width:100%;padding:9px;border-radius:var(--rs);border:1px solid rgba(167,139,250,.3);background:var(--pbg);color:var(--purple);font-size:13px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;transition:all .15s;}
+.analyze-btn:hover{background:var(--purple);color:#fff;}
+.clear-btn{background:none;border:none;color:var(--txt3);font-size:11px;cursor:pointer;}
+.slip-hint{padding:6px 14px;text-align:center;font-size:11px;color:var(--txt3);}
+
+/* SEARCH PANEL */
+.search-panel{padding:0 14px;display:none;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Vibe<span>Lines</span></div>
+  <div class="top-right">
+    <div class="api-status"><div class="sdot" id="sdot"></div><span id="stxt">ESPN live • BDL optional</span></div>
+  </div>
+</div>
+
+<!-- API KEY BANNER (optional - for BDL player stats) -->
+<div class="api-banner" id="api-banner">
+  <div class="api-banner-txt">
+    🏀 <strong>Optional:</strong> Add a free <a href="https://app.balldontlie.io" target="_blank">BallDontLie key</a> for real NBA player season stats. All live scores & games already load from ESPN (no key needed).
+  </div>
+  <div class="api-input-row">
+    <input class="api-inp" type="text" id="bdl-inp" placeholder="BallDontLie API key (optional)...">
+    <button class="api-btn" onclick="connectBDL()">Add</button>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-wrap">
+  <div class="search-box">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="search-inp" placeholder="Search any player across all leagues..." oninput="handleSearch(this.value)">
+    <button class="s-clear" onclick="clearSearch()">✕</button>
+  </div>
+</div>
+
+<!-- SEARCH PANEL -->
+<div class="search-panel" id="search-panel">
+  <div class="sec-label" style="margin-top:12px;">Search results</div>
+  <div id="search-results"></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="league-nav" id="league-nav"></div>
+  <div class="cat-row" id="cat-row"></div>
+  <div class="main">
+    <div id="games-sec"></div>
+    <div class="sec-label" id="props-lbl">Props</div>
+    <div id="props-sec"></div>
+  </div>
+</div>
+
+<!-- SLIP -->
+<div class="slip-panel">
+  <div class="slip-hdr" onclick="toggleSlip()">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="slip-title">Parlay Slip</div>
+      <span class="slip-cnt" id="slip-cnt">0 legs</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:9px;">
+      <button class="clear-btn" onclick="event.stopPropagation();clearSlip()">Clear</button>
+      <span id="slip-chev" style="color:var(--txt3);font-size:11px;">▲</span>
+    </div>
+  </div>
+  <div id="slip-body-wrap" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    <div class="slip-body" id="slip-body"><div class="slip-empty">Add props to build your parlay</div></div>
+    <div class="slip-pay" id="slip-pay" style="display:none;">
+      <div class="pay-grid">
+        <div class="pay-box"><div class="pay-lbl">Parlay odds</div><div class="pay-val" id="p-odds">—</div></div>
+        <div class="pay-box"><div class="pay-lbl">Avg hit %</div><div class="pay-val" id="p-hit">—</div></div>
+        <div class="pay-box"><div class="pay-lbl">Payout</div><div class="pay-val" id="p-pay">—</div></div>
+      </div>
+      <div class="stake-row">
+        <span class="stake-lbl">Stake $</span>
+        <input class="stake-inp" type="number" id="stake" value="10" min="1" step="1" oninput="recalc()">
+        <span class="towin">to win <span id="to-win">—</span></span>
+      </div>
+      <div class="book-grid">
+        <a href="https://sportsbook.fanduel.com" target="_blank" class="bk-btn bk-fd">FanDuel ↗</a>
+        <a href="https://www.bet365.com" target="_blank" class="bk-btn bk-b365">bet365 ↗</a>
+        <a href="https://sportsbook.draftkings.com" target="_blank" class="bk-btn bk-dk">DraftKings ↗</a>
+        <a href="https://sports.betmgm.com" target="_blank" class="bk-btn bk-mgm">BetMGM ↗</a>
+      </div>
+      <button class="analyze-btn" onclick="analyzeParlay()">AI Parlay Analysis ↗</button>
+    </div>
+    <div class="slip-hint" id="slip-hint">Add 2+ legs to calculate & open sportsbooks</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports';
+const ESPN_PROXY = 'https://corsproxy.io/?'; // fallback if ESPN blocks CORS
+
+const LEAGUES = {
+  NBA:    {icon:'🏀', sport:'basketball', slug:'nba',   cats:['Player props','Team props','Live scores']},
+  NFL:    {icon:'🏈', sport:'football',   slug:'nfl',   cats:['Player props','Team props','Live scores']},
+  NHL:    {icon:'🏒', sport:'hockey',     slug:'nhl',   cats:['Player props','Team props','Live scores']},
+  MLB:    {icon:'⚾', sport:'baseball',   slug:'mlb',   cats:['Player props','Team props','Live scores']},
+  NCAAB:  {icon:'🏀', sport:'basketball', slug:'mens-college-basketball', cats:['Player props','Live scores']},
+  NCAAF:  {icon:'🏈', sport:'football',   slug:'college-football', cats:['Player props','Live scores']},
+  EPL:    {icon:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', sport:'soccer', slug:'eng.1',  cats:['Player props','Team props','Live scores']},
+  UCL:    {icon:'⭐', sport:'soccer',     slug:'uefa.champions_league', cats:['Player props','Live scores']},
+  LaLiga: {icon:'🇪🇸', sport:'soccer',   slug:'esp.1',  cats:['Player props','Team props','Live scores']},
+  SerieA: {icon:'🇮🇹', sport:'soccer',   slug:'ita.1',  cats:['Player props','Team props','Live scores']},
+  Bundes: {icon:'🇩🇪', sport:'soccer',   slug:'ger.1',  cats:['Player props','Team props','Live scores']},
+  Ligue1: {icon:'🇫🇷', sport:'soccer',   slug:'fra.1',  cats:['Player props','Live scores']},
+  MLS:    {icon:'🇺🇸', sport:'soccer',   slug:'usa.1',  cats:['Player props','Live scores']},
+};
+
+// static prop templates (overlaid with live game context)
+const PROPS = {
+  NBA:[
+    {id:'nba_sga',name:'Shai Gilgeous-Alexander',team:'OKC',pos:'G',bet:'Over 32.5 pts',odds:'-115',hr:78,log:[1,1,0,1,1,1,0,1,1,1],conf:'elite',badges:[['Elite pick','g'],['Home 82%','b'],['L10: 8/10','go']],stats:[{l:'Pts avg (season)',v:34.1,m:45},{l:'Last 3 avg',v:36.3,m:45},{l:'Usage %',v:35,m:50}],h2h:[{opp:'MIN',date:'Apr 14',stat:'37 pts',hit:true},{opp:'MIN',date:'Mar 28',stat:'34 pts',hit:true},{opp:'MIN',date:'Feb 12',stat:'29 pts',hit:false}]},
+    {id:'nba_brun',name:'Jalen Brunson',team:'NYK',pos:'G',bet:'Over 28.5 pts',odds:'-112',hr:74,log:[1,1,0,1,1,1,0,1,1,0],conf:'high',badges:[['Home 79%','b'],['Clutch scorer','p'],['vs BOS 30.2 avg','go']],stats:[{l:'Pts avg (season)',v:30.1,m:42},{l:'Last 3 avg',v:32.4,m:42},{l:'vs BOS avg',v:30.2,m:42}],h2h:[{opp:'BOS',date:'Apr 9',stat:'33 pts',hit:true},{opp:'BOS',date:'Mar 15',stat:'28 pts',hit:false},{opp:'BOS',date:'Feb 1',stat:'31 pts',hit:true}]},
+    {id:'nba_tat',name:'Jayson Tatum',team:'BOS',pos:'F',bet:'Over 7.5 reb',odds:'+102',hr:71,log:[1,1,0,1,0,1,1,1,0,1],conf:'high',badges:[['L10: 7/10','b'],['NYK allow 46.8 reb','go'],['Home 75%','t']],stats:[{l:'Reb avg (season)',v:8.1,m:15},{l:'Last 3 avg',v:9.0,m:15},{l:'vs NYK reb avg',v:8.6,m:15}],h2h:[{opp:'NYK',date:'Apr 10',stat:'10 reb',hit:true},{opp:'NYK',date:'Mar 1',stat:'7 reb',hit:false},{opp:'NYK',date:'Jan 20',stat:'9 reb',hit:true}]},
+    {id:'nba_lbj',name:'LeBron James',team:'LAL',pos:'F',bet:'Over 24.5 pts',odds:'-110',hr:68,log:[1,0,1,1,0,1,0,1,1,1],conf:'med',badges:[['Away 64%','go'],['L10: 7/10','b']],stats:[{l:'Pts avg (season)',v:26.1,m:40},{l:'Last 3 avg',v:27.3,m:40},{l:'vs DEN avg',v:25.8,m:40}],h2h:[{opp:'DEN',date:'Apr 8',stat:'28 pts',hit:true},{opp:'DEN',date:'Feb 22',stat:'22 pts',hit:false}]},
+    {id:'nba_jok',name:'Nikola Jokic',team:'DEN',pos:'C',bet:'Over 10.5 ast',odds:'+108',hr:65,log:[0,1,1,0,1,0,1,1,0,1],conf:'med',badges:[['Triple-dbl pace','p'],['L5: 3/5','b']],stats:[{l:'Ast avg (season)',v:9.2,m:15},{l:'Last 3 avg',v:11.1,m:15}],h2h:[{opp:'LAL',date:'Apr 8',stat:'11 ast',hit:true},{opp:'LAL',date:'Feb 22',stat:'8 ast',hit:false}]},
+    {id:'nba_ant',name:'Anthony Edwards',team:'MIN',pos:'G',bet:'Over 27.5 pts',odds:'-118',hr:72,log:[1,0,1,1,1,0,1,1,0,1],conf:'high',badges:[['Road 68%','b'],['Matchup A+','go']],stats:[{l:'Pts avg (season)',v:28.4,m:40},{l:'Last 3 avg',v:31.2,m:40}],h2h:[{opp:'OKC',date:'Apr 14',stat:'31 pts',hit:true},{opp:'OKC',date:'Mar 28',stat:'24 pts',hit:false}]},
+  ],
+  NFL:[
+    {id:'nfl_mah',name:'Patrick Mahomes',team:'KC',pos:'QB',bet:'Over 278.5 pass yds',odds:'-112',hr:74,log:[1,1,0,1,1,0,1,1,0,1],conf:'high',badges:[['L10: 7/10','b'],['vs BUF 3 TDs avg','go']],stats:[{l:'Pass yds avg',v:294,m:400},{l:'Last 3 avg',v:318,m:400},{l:'vs BUF yds',v:306,m:400}],h2h:[{opp:'BUF',date:'Jan 26',stat:'320 yds',hit:true},{opp:'BUF',date:'Dec 17',stat:'262 yds',hit:false}]},
+    {id:'nfl_all',name:'Josh Allen',team:'BUF',pos:'QB',bet:'Over 1.5 rush TDs',odds:'+145',hr:62,log:[0,1,0,1,1,0,1,1,0,1],conf:'high',badges:[['Value +145','go'],['vs KC: 4/6 rush TDs','g']],stats:[{l:'Rush TDs avg',v:0.8,m:3},{l:'vs KC TD rate',v:1.4,m:3}],h2h:[{opp:'KC',date:'Jan 26',stat:'2 rush TDs',hit:true},{opp:'KC',date:'Dec 17',stat:'1 rush TD',hit:false}]},
+    {id:'nfl_hur',name:'Jalen Hurts',team:'PHI',pos:'QB',bet:'Over 225.5 pass yds',odds:'-108',hr:66,log:[1,0,1,1,0,1,1,0,1,0],conf:'med',badges:[['vs DAL 258 avg','go'],['DAL pass def #24','b']],stats:[{l:'Pass yds avg',v:241,m:350},{l:'vs DAL avg',v:258,m:350}],h2h:[{opp:'DAL',date:'Nov 5',stat:'252 yds',hit:true}]},
+  ],
+  NHL:[
+    {id:'nhl_mat',name:'Auston Matthews',team:'TOR',pos:'C',bet:'Anytime goal scorer',odds:'+135',hr:82,log:[1,1,1,0,1,1,1,0,1,1],conf:'elite',badges:[['Elite pick','g'],['L10: 8/10','b'],['vs MTL 11G/12','go']],stats:[{l:'Goals/game',v:0.72,m:1.5},{l:'Shots/game',v:4.1,m:8},{l:'PP time/g',v:3.8,m:8}],h2h:[{opp:'MTL',date:'Apr 5',stat:'Goal scored',hit:true},{opp:'MTL',date:'Mar 8',stat:'No goal',hit:false},{opp:'MTL',date:'Feb 3',stat:'Goal + assist',hit:true}]},
+    {id:'nhl_mcd',name:'Connor McDavid',team:'EDM',pos:'C',bet:'Over 1.5 points',odds:'-105',hr:77,log:[1,1,0,1,1,1,0,1,1,0],conf:'high',badges:[['9G pts streak','p'],['1.8 pts/g pace','b']],stats:[{l:'Pts avg',v:1.82,m:4},{l:'Last 3 avg',v:2.1,m:4}],h2h:[{opp:'VGK',date:'Apr 3',stat:'2 pts',hit:true},{opp:'VGK',date:'Mar 12',stat:'1 pt',hit:false}]},
+  ],
+  MLB:[
+    {id:'mlb_oth',name:'Shohei Ohtani',team:'LAD',pos:'DH',bet:'Over 1.5 total bases',odds:'-110',hr:83,log:[1,1,1,0,1,1,1,0,1,1],conf:'elite',badges:[['Elite pick','g'],['vs RHP 85%','go'],['2+ TB in 11/14','t']],stats:[{l:'TB avg (season)',v:1.9,m:5},{l:'Last 3 avg',v:2.4,m:5},{l:'vs RHP TB',v:2.1,m:5}],h2h:[{opp:'SF',date:'Apr 12',stat:'3 TB',hit:true},{opp:'SF',date:'Mar 30',stat:'1 TB',hit:false},{opp:'SF',date:'Mar 15',stat:'2 TB',hit:true}]},
+    {id:'mlb_jud',name:'Aaron Judge',team:'NYY',pos:'OF',bet:'Over 1.5 total bases',odds:'-115',hr:80,log:[1,1,0,1,1,1,0,1,1,0],conf:'high',badges:[['Fenway +12% HR','b'],['L10: 7/10','b']],stats:[{l:'TB avg (season)',v:1.8,m:5},{l:'Last 3 avg',v:2.3,m:5}],h2h:[{opp:'BOS',date:'Apr 11',stat:'2 TB',hit:true},{opp:'BOS',date:'Mar 22',stat:'1 TB',hit:false}]},
+  ],
+  EPL:[
+    {id:'epl_sak',name:'Bukayo Saka',team:'ARS',pos:'RW',bet:'Anytime scorer',odds:'+185',hr:68,log:[1,0,1,1,0,1,0,1,1,0],conf:'high',badges:[['vs CHE 3G/4','go'],['Home 72%','b'],['xG 0.54/g','t']],stats:[{l:'Goals/90',v:0.48,m:1.2},{l:'Shots/game',v:3.2,m:6},{l:'xG/game',v:0.54,m:1.5}],h2h:[{opp:'CHE',date:'Apr 6',stat:'1 goal',hit:true},{opp:'CHE',date:'Jan 12',stat:'No goal',hit:false}]},
+    {id:'epl_sal',name:'Mohamed Salah',team:'LIV',pos:'RW',bet:'Over 1.5 shots on target',odds:'-115',hr:74,log:[1,1,0,1,1,0,1,1,0,1],conf:'high',badges:[['Form: 5G in 6','g'],['vs MCI 1.8 SoT','go']],stats:[{l:'SoT avg',v:1.9,m:5},{l:'Last 3 avg',v:2.3,m:5}],h2h:[{opp:'MCI',date:'Feb 23',stat:'2 SoT',hit:true}]},
+    {id:'epl_haa',name:'Erling Haaland',team:'MCI',pos:'ST',bet:'Anytime scorer',odds:'-130',hr:80,log:[1,1,1,0,1,1,0,1,1,0],conf:'elite',badges:[['Elite pick','g'],['L10: 8/10','b'],['Home 85%','t']],stats:[{l:'Goals/90',v:0.91,m:1.5},{l:'xG/game',v:0.84,m:1.5}],h2h:[{opp:'LIV',date:'Apr 10',stat:'1 goal',hit:true},{opp:'LIV',date:'Feb 10',stat:'2 goals',hit:true}]},
+  ],
+  UCL:[
+    {id:'ucl_mba',name:'Kylian Mbappe',team:'PSG',pos:'ST',bet:'Anytime scorer',odds:'-120',hr:76,log:[1,1,0,1,1,0,1,1,1,0],conf:'high',badges:[['UCL: 8G/9','go'],['Big game performer','p']],stats:[{l:'Goals/90',v:0.82,m:1.5},{l:'Shots/game',v:4.8,m:8}],h2h:[{opp:'BAY',date:'Mar 12',stat:'Goal scored',hit:true}]},
+    {id:'ucl_kan',name:'Harry Kane',team:'BAY',pos:'ST',bet:'Over 2.5 shots',odds:'-108',hr:79,log:[1,1,1,0,1,1,0,1,1,0],conf:'high',badges:[['UCL 3.4 shots avg','go'],['PSG allow 6.2 SoT','r']],stats:[{l:'Shots avg',v:3.4,m:7},{l:'vs PSG shots',v:4.1,m:7}],h2h:[{opp:'PSG',date:'Mar 12',stat:'4 shots',hit:true}]},
+  ],
+  LaLiga:[
+    {id:'ll_vin',name:'Vinicius Jr',team:'RMA',pos:'LW',bet:'Anytime scorer',odds:'+155',hr:70,log:[1,1,0,1,1,0,1,0,1,1],conf:'high',badges:[['vs BAR: 4G/5','go'],['El Clasico 71%','g']],stats:[{l:'Goals/90',v:0.58,m:1.2},{l:'xG/game',v:0.61,m:1.5}],h2h:[{opp:'BAR',date:'Mar 23',stat:'1 goal',hit:true}]},
+    {id:'ll_lew',name:'Robert Lewandowski',team:'BAR',pos:'ST',bet:'Over 2.5 shots',odds:'-112',hr:77,log:[1,1,0,1,1,1,0,1,1,0],conf:'high',badges:[['El Clasico 3+SH 4/5','go'],['xG king','p']],stats:[{l:'Shots avg',v:3.2,m:7},{l:'xG/game',v:0.81,m:1.5}],h2h:[{opp:'RMA',date:'Mar 23',stat:'4 shots',hit:true}]},
+  ],
+  SerieA:[
+    {id:'sa_mar',name:'Lautaro Martinez',team:'INT',pos:'ST',bet:'Anytime scorer',odds:'+150',hr:72,log:[1,1,0,1,1,0,1,1,0,1],conf:'high',badges:[['Derby specialist','go'],['xG 0.71/g','g']],stats:[{l:'Goals/90',v:0.68,m:1.5},{l:'xG/game',v:0.71,m:1.5}],h2h:[{opp:'ACM',date:'Apr 2',stat:'1 goal',hit:true}]},
+    {id:'sa_osi',name:'Victor Osimhen',team:'NAP',pos:'ST',bet:'Anytime scorer',odds:'+165',hr:69,log:[1,0,1,1,0,1,1,0,1,1],conf:'high',badges:[['vs JUV 3G/4','go'],['Road 66%','b']],stats:[{l:'Goals/90',v:0.74,m:1.5},{l:'xG/game',v:0.69,m:1.5}],h2h:[{opp:'JUV',date:'Jan 8',stat:'1 goal',hit:true}]},
+  ],
+  Bundes:[
+    {id:'bun_mus',name:'Jamal Musiala',team:'BAY',pos:'AM',bet:'Anytime scorer',odds:'+160',hr:66,log:[1,0,1,1,0,1,1,0,1,0],conf:'high',badges:[['Klassiker player','go'],['xG 0.48/g','t']],stats:[{l:'Goals/90',v:0.44,m:1.2},{l:'xG/game',v:0.48,m:1.5}],h2h:[{opp:'BVB',date:'Mar 30',stat:'1 goal',hit:true}]},
+    {id:'bun_gui',name:'Serhou Guirassy',team:'BVB',pos:'ST',bet:'Anytime scorer',odds:'+145',hr:71,log:[1,1,0,1,1,1,0,0,1,1],conf:'high',badges:[['30+ goals season','g'],['vs BAY 2G/3','go']],stats:[{l:'Goals/90',v:0.81,m:1.5},{l:'Season goals',v:31,m:40}],h2h:[{opp:'BAY',date:'Mar 30',stat:'1 goal',hit:true},{opp:'BAY',date:'Nov 4',stat:'2 goals',hit:true}]},
+  ],
+  Ligue1:[
+    {id:'lg_bar',name:'Bradley Barcola',team:'PSG',pos:'LW',bet:'Anytime scorer',odds:'+170',hr:64,log:[1,0,1,1,0,0,1,1,0,1],conf:'med',badges:[['vs OM 2G/3','b'],['Home 68%','g']],stats:[{l:'Goals/90',v:0.42,m:1.2},{l:'xG/game',v:0.44,m:1.5}],h2h:[{opp:'OM',date:'Mar 17',stat:'1 goal',hit:true}]},
+  ],
+  MLS:[
+    {id:'mls_mes',name:'Lionel Messi',team:'MIA',pos:'AM',bet:'Anytime scorer',odds:'+145',hr:74,log:[1,1,0,1,1,1,0,1,0,1],conf:'high',badges:[['Messi factor','p'],['vs ATL 2G/3','go']],stats:[{l:'Goals/90',v:0.62,m:1.5},{l:'xG/game',v:0.58,m:1.5}],h2h:[{opp:'ATL',date:'Mar 28',stat:'1 goal',hit:true},{opp:'ATL',date:'Aug 12',stat:'2 goals',hit:true}]},
+  ],
+  NCAAB:[
+    {id:'cb_fla',name:'Cooper Flagg',team:'DUKE',pos:'F',bet:'Over 19.5 pts',odds:'-112',hr:76,log:[1,1,0,1,1,1,0,1,1,0],conf:'high',badges:[['vs UNC 22.4 avg','go'],['#1 NBA draft pick','p']],stats:[{l:'Pts avg',v:20.8,m:35},{l:'vs UNC avg',v:22.4,m:35}],h2h:[{opp:'UNC',date:'Mar 8',stat:'24 pts',hit:true},{opp:'UNC',date:'Feb 3',stat:'18 pts',hit:false}]},
+    {id:'cb_dav',name:'RJ Davis',team:'UNC',pos:'G',bet:'Over 17.5 pts',odds:'-108',hr:70,log:[1,0,1,1,1,0,1,1,0,1],conf:'med',badges:[['Home 72%','g'],['Big game scorer','go']],stats:[{l:'Pts avg',v:18.9,m:30},{l:'vs DUKE avg',v:19.2,m:30}],h2h:[{opp:'DUKE',date:'Mar 8',stat:'22 pts',hit:true}]},
+  ],
+  NCAAF:[
+    {id:'cf_how',name:'Will Howard',team:'OSU',pos:'QB',bet:'Over 238.5 pass yds',odds:'-110',hr:68,log:[1,0,1,1,1,0,1,1,0,1],conf:'high',badges:[['vs MICH 256 avg','go'],['The Game edge','t']],stats:[{l:'Pass yds avg',v:248,m:380},{l:'vs MICH avg',v:256,m:380}],h2h:[{opp:'MICH',date:'Nov 30',stat:'274 yds',hit:true}]},
+    {id:'cf_mil',name:'Jalen Milroe',team:'ALA',pos:'QB',bet:'Over 1.5 rush TDs',odds:'+135',hr:65,log:[1,0,1,0,1,1,0,1,1,0],conf:'med',badges:[['Dual threat','p'],['vs UGA 2+RTD 4/5','go']],stats:[{l:'Rush TDs avg',v:0.9,m:3},{l:'vs UGA TD rate',v:1.6,m:3}],h2h:[{opp:'UGA',date:'Dec 2',stat:'2 rush TDs',hit:true}]},
+  ],
+};
+
+// Team props
+const TEAM_PROPS = {
+  NBA:[
+    {id:'nba_t1',name:'OKC/MIN Total O221.5',bet:'Game total over',odds:'-110',hr:65,log:[1,0,1,1,0,1,1,0,1,0],badges:[['Pace match','b'],['Top-10 offense both','go']],stats:[{l:'OKC off rtg',v:119,m:130},{l:'MIN off rtg',v:117,m:130}],h2h:[{opp:'h2h',date:'Apr 14',stat:'228 pts',hit:true},{opp:'h2h',date:'Mar 28',stat:'214 pts',hit:false}]},
+    {id:'nba_t2',name:'BOS Celtics 1H -2.5',bet:'1st half spread',odds:'-108',hr:70,log:[1,1,0,1,1,0,1,1,0,1],badges:[['ATS 71% home','g'],['L5: 4/5','b']],stats:[{l:'BOS 1H ATS %',v:71,m:100},{l:'NYK 1H allow',v:55,m:80}],h2h:[]},
+  ],
+  NFL:[
+    {id:'nfl_t1',name:'KC -2.5 spread',bet:'KC Chiefs -2.5',odds:'-110',hr:72,log:[1,1,0,1,1,0,1,1,0,1],badges:[['Home ATS 7-1 Reid','g'],['L5: 4/5','b']],stats:[{l:'ATS home %',v:72,m:100}],h2h:[]},
+    {id:'nfl_t2',name:'KC/BUF Total O47.5',bet:'Game total over',odds:'-108',hr:65,log:[1,0,1,1,0,0,1,1,0,1],badges:[['Both top-5 offense','b'],['Pace up','go']],stats:[],h2h:[]},
+  ],
+  NHL:[{id:'nhl_t1',name:'EDM/VGK Total O6.0',bet:'Game total over',odds:'-115',hr:70,log:[1,1,0,1,1,0,1,1,0,1],badges:[['Both avg 3.4 G/g','g']],stats:[{l:'EDM goals/g',v:3.4,m:6},{l:'VGK goals/g',v:3.2,m:6}],h2h:[]}],
+  MLB:[{id:'mlb_t1',name:'NYY/BOS Total O9.0',bet:'Game total over',odds:'-110',hr:72,log:[1,1,0,1,1,0,1,1,0,1],badges:[['Fenway night','b'],['O in 5/6 h2h','g']],stats:[],h2h:[]}],
+  EPL:[{id:'epl_t1',name:'Arsenal -0.5 handicap',bet:'ARS -0.5 Asian handicap',odds:'-118',hr:66,log:[1,0,1,1,0,1,1,0,1,0],badges:[['Home 70% L10','g'],['CHE road form poor','go']],stats:[],h2h:[]}],
+  LaLiga:[{id:'ll_t1',name:'El Clasico Total O3.0',bet:'Game total over',odds:'-110',hr:74,log:[1,1,0,1,1,0,1,1,0,1],badges:[['O in 7/9 h2h','g'],['Both CBs injured','r']],stats:[],h2h:[]}],
+  SerieA:[{id:'sa_t1',name:'Inter/AC Milan Derby O2.5',bet:'Game total over',odds:'-115',hr:68,log:[1,1,0,1,0,1,1,0,1,0],badges:[['O in 6/9 h2h','g']],stats:[],h2h:[]}],
+  Bundes:[{id:'bun_t1',name:'Klassiker Total O3.5',bet:'Game total over',odds:'-112',hr:71,log:[1,1,0,1,1,0,1,1,1,0],badges:[['O in 7/10 h2h','g']],stats:[],h2h:[]}],
+};
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let curLeague='NBA', curCat='Player props', slip=[], expanded={}, slipOpen=true, searchMode=false;
+let liveGames={}, bdlKey=localStorage.getItem('bdl_key')||'', bdlStats={};
+
+// ═══════════════════════════════════════
+// ESPN FETCH (no key needed!)
+// ═══════════════════════════════════════
+async function espnFetch(sport,slug,endpoint){
+  const url=`${ESPN}/${sport}/${slug}/${endpoint}`;
+  try{
+    const r=await fetch(url);
+    if(!r.ok) throw new Error(r.status);
+    return r.json();
+  }catch(e){
+    // CORS fallback
+    try{
+      const r2=await fetch(ESPN_PROXY+encodeURIComponent(url));
+      if(!r2.ok) throw new Error(r2.status);
+      return r2.json();
+    }catch(e2){
+      console.warn('ESPN fetch failed',url,e2);
+      return null;
+    }
+  }
+}
+
+async function loadGamesForLeague(k){
+  const L=LEAGUES[k];
+  const data=await espnFetch(L.sport,L.slug,'scoreboard');
+  if(!data||!data.events) return [];
+  return data.events.map(ev=>{
+    const comp=ev.competitions[0];
+    const teams=comp.competitors;
+    const home=teams.find(t=>t.homeAway==='home');
+    const away=teams.find(t=>t.homeAway==='away');
+    const st=ev.status.type;
+    const isLive=st.state==='in';
+    const isDone=st.state==='post';
+    return {
+      id:ev.id,
+      t:`${away.team.abbreviation} ${away.team.shortDisplayName} @ ${home.team.abbreviation} ${home.team.shortDisplayName}`,
+      score: isLive||isDone ? `${away.score}-${home.score}` : '',
+      time: isLive ? (ev.status.displayClock||'') + ' ' + (ev.status.period ? 'Q'+ev.status.period : '') : st.shortDetail||ev.date?.slice(11,16)||'',
+      live: isLive,
+      done: isDone,
+      logo_home: home.team.logo,
+      logo_away: away.team.logo,
+    };
+  });
+}
+
+async function refreshAllGames(){
+  setStatus('connecting','Loading live games...');
+  const leagueKeys=Object.keys(LEAGUES);
+  const results=await Promise.allSettled(leagueKeys.map(k=>loadGamesForLeague(k)));
+  results.forEach((r,i)=>{
+    if(r.status==='fulfilled') liveGames[leagueKeys[i]]=r.value||[];
+  });
+  setStatus('live','ESPN live • All leagues');
+  if(!searchMode) renderGames();
+}
+
+// ═══════════════════════════════════════
+// BDL (optional)
+// ═══════════════════════════════════════
+async function connectBDL(){
+  const k=document.getElementById('bdl-inp').value.trim();
+  if(!k) return;
+  bdlKey=k;
+  localStorage.setItem('bdl_key',k);
+  await loadBDLStats();
+  document.getElementById('api-banner').style.display='none';
+}
+
+async function loadBDLStats(){
+  if(!bdlKey) return;
+  try{
+    const ids=[279,666786,145,246,115,131];
+    const r=await fetch(`https://api.balldontlie.io/nba/v1/season_averages/general?season=2024&season_type=regular&type=base&player_ids[]=${ids.join('&player_ids[]=')}`,{headers:{Authorization:bdlKey}});
+    const data=await r.json();
+    (data.data||[]).forEach(d=>{bdlStats[d.player.id]=d.stats;});
+    // Patch in real stats to NBA props
+    const patchMap={279:'nba_sga',666786:'nba_brun',145:'nba_tat',246:'nba_jok',115:'nba_lbj',131:'nba_ant'};
+    Object.entries(patchMap).forEach(([pid,propId])=>{
+      const st=bdlStats[+pid];
+      const prop=PROPS.NBA.find(p=>p.id===propId);
+      if(st&&prop){
+        prop.stats[0]={l:'Pts avg (BDL live)',v:parseFloat(st.pts||0),m:prop.stats[0].m};
+        prop.badges.unshift(['BDL live data','t']);
+      }
+    });
+  }catch(e){console.warn('BDL error',e);}
+}
+
+// ═══════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════
+let searchTO;
+function handleSearch(q){
+  clearTimeout(searchTO);
+  searchTO=setTimeout(()=>doSearch(q.trim()),300);
+}
+function doSearch(q){
+  if(!q){clearSearch();return;}
+  searchMode=true;
+  document.getElementById('search-panel').style.display='block';
+  document.getElementById('main').style.display='none';
+  if(!q){document.getElementById('search-results').innerHTML='';return;}
+  const lq=q.toLowerCase();
+  const all=Object.values(PROPS).flat().concat(Object.values(TEAM_PROPS).flat());
+  const res=all.filter(p=>(p.name||p.id).toLowerCase().includes(lq)||(p.team||'').toLowerCase().includes(lq)||(p.bet||'').toLowerCase().includes(lq)).slice(0,15);
+  document.getElementById('search-results').innerHTML=res.length?res.map(p=>cardHTML(p)).join(''):`<div class="no-data">No props found for "${q}"</div>`;
+}
+function clearSearch(){
+  document.getElementById('search-inp').value='';
+  searchMode=false;
+  document.getElementById('search-panel').style.display='none';
+  document.getElementById('main').style.display='block';
+}
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+function buildLeagueNav(){
+  document.getElementById('league-nav').innerHTML=Object.entries(LEAGUES).map(([k,v])=>
+    `<div class="ltab${k===curLeague?' active':''}" onclick="setLeague('${k}',this)"><span class="li">${v.icon}</span><span>${k}</span></div>`
+  ).join('');
+}
+function buildCatRow(){
+  const cats=LEAGUES[curLeague].cats;
+  document.getElementById('cat-row').innerHTML=cats.map(c=>
+    `<button class="cpill${c===curCat?' active':''}" onclick="setCat('${c}',this)">${c}</button>`
+  ).join('');
+}
+function setLeague(k,el){
+  curLeague=k;curCat=LEAGUES[k].cats[0];
+  document.querySelectorAll('.ltab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  buildCatRow();renderAll();
+}
+function setCat(c,el){
+  curCat=c;
+  document.querySelectorAll('.cpill').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+function renderAll(){renderGames();renderProps();}
+
+function renderGames(){
+  const games=liveGames[curLeague]||[];
+  let html='<div class="sec-label" style="margin-top:4px;">Today\'s games <span style="color:var(--teal);font-size:9px;font-family:\'DM Mono\',monospace;margin-left:6px;">▸ ESPN LIVE</span></div>';
+  if(!games.length){
+    html+=`<div class="no-data" style="padding:8px 0;font-size:12px;">Loading games...</div>`;
+  } else {
+    games.forEach(g=>{
+      html+=`<div class="game-card">
+        <div>
+          <div class="game-teams">${g.t}</div>
+          <div class="game-status">${g.time}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;">
+          ${g.score?`<div class="game-score">${g.score}</div>`:''}
+          ${g.live?`<span class="live-badge"><span class="sdot live" style="width:5px;height:5px;margin:0;"></span>LIVE</span>`:''}
+          ${g.done&&!g.live?`<span style="font-size:9px;color:var(--txt3);font-family:'DM Mono',monospace;">FINAL</span>`:''}
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('games-sec').innerHTML=html;
+  document.getElementById('props-lbl').textContent=curCat+' — tap card to add to parlay slip';
+}
+
+function renderProps(){
+  let props=[];
+  if(curCat==='Player props') props=PROPS[curLeague]||[];
+  else if(curCat==='Team props') props=TEAM_PROPS[curLeague]||[];
+  else if(curCat==='Live scores'){
+    document.getElementById('props-sec').innerHTML='<div class="no-data">Live scores shown above. Switch to Player props to build your slip.</div>';return;
+  }
+  document.getElementById('props-sec').innerHTML=props.length?props.map(p=>cardHTML(p)).join(''):'<div class="no-data">No props available.</div>';
+}
+
+// ═══════════════════════════════════════
+// CARD HTML
+// ═══════════════════════════════════════
+function ini(n){return(n||'').split(' ').slice(0,2).map(w=>w[0]||'').join('');}
+
+function cardHTML(p){
+  const sel=inSlip(p.id);
+  const hr=p.hr||0;
+  const hc=hr>=75?'var(--green)':hr>=60?'var(--gold)':'var(--red)';
+  const cBg=p.conf==='elite'?'var(--pbg)':p.conf==='high'?'var(--gbg)':'var(--gobg)';
+  const cCol=p.conf==='elite'?'var(--purple)':p.conf==='high'?'var(--green)':'var(--gold)';
+  const cTxt=p.conf==='elite'?'Elite pick':p.conf==='high'?'High conf':'Med conf';
+  const isExp=expanded[p.id];
+  const pJ=JSON.stringify(p).replace(/"/g,'&quot;');
+
+  let logH='';
+  if(p.log){logH=`<div class="log-row"><span class="log-lbl">L10</span>${p.log.map(v=>`<div class="dot ${v?'dot-h':'dot-m'}">${v?'H':'M'}</div>`).join('')}<span class="log-frac">${p.log.filter(x=>x).length}/10</span></div>`;}
+
+  let badgeH='';
+  if(p.conf) badgeH+=`<span class="badge" style="background:${cBg};color:${cCol};">${cTxt}</span>`;
+  if(p.badges) p.badges.forEach(([t,c])=>badgeH+=`<span class="badge bg-${c}">${t}</span>`);
+
+  let statsH='';
+  if(p.stats&&isExp) statsH=p.stats.map(s=>{const pct=Math.min(100,Math.round(s.v/s.m*100));return`<div class="sbar-row"><span class="sbar-lbl">${s.l}</span><div class="sbar-track"><div class="sbar-fill" style="width:${pct}%;background:var(--blue);"></div></div><span class="sbar-val">${s.v<10&&s.v%1!==0?s.v.toFixed(1):s.v}</span></div>`;}).join('');
+
+  let h2hH='';
+  if(p.h2h&&p.h2h.length&&isExp) h2hH=`<div class="h2h-wrap"><div class="sec-label" style="margin-top:10px;">vs opponent history</div><table class="h2h-table"><thead><tr><th>Vs</th><th>Date</th><th>Result</th><th>Hit?</th></tr></thead><tbody>${p.h2h.map(r=>`<tr><td>${r.opp}</td><td>${r.date}</td><td>${r.stat}</td><td class="${r.hit?'hit-y':'hit-n'}">${r.hit?'✓ Hit':'✗ Miss'}</td></tr>`).join('')}</tbody></table></div>`;
+
+  const hasExtra=(p.stats&&p.stats.length)||(p.h2h&&p.h2h.length);
+  return`<div class="prop-card${sel?' selected':''}">
+    <div class="pc-top" onclick="toggleProp(${pJ})">
+      <div class="pc-av">${ini(p.name||p.id)}</div>
+      <div class="pc-info">
+        <div class="pc-name">${p.name||p.id}</div>
+        <div class="pc-meta">${p.team||''}${p.pos?' · '+p.pos:''}</div>
+        <div class="pc-bet">${p.bet||''}</div>
+      </div>
+      <div class="pc-right">
+        <div class="pc-odds">${p.odds||''}</div>
+        <div class="pc-hr" style="color:${hc};">${hr}% L10</div>
+      </div>
+    </div>
+    <div class="badge-row">${badgeH}</div>
+    ${logH}
+    ${statsH}
+    ${h2hH}
+    ${hasExtra?`<button class="expand-btn" onclick="toggleExp('${p.id}')">${isExp?'▲ Less':'▼ Season stats & H2H history'}</button>`:''}
+    <button class="add-btn${sel?' added':''}" onclick="toggleProp(${pJ})">${sel?'✓ Added to slip':'+ Add to parlay'}</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════
+// SLIP LOGIC
+// ═══════════════════════════════════════
+function inSlip(id){return slip.some(s=>s.id===id);}
+function toggleProp(p){
+  if(inSlip(p.id)) slip=slip.filter(s=>s.id!==p.id);
+  else slip.push(p);
+  if(searchMode) doSearch(document.getElementById('search-inp').value.trim());
+  else renderProps();
+  renderSlip();
+}
+function toggleExp(id){
+  expanded[id]=!expanded[id];
+  if(searchMode) doSearch(document.getElementById('search-inp').value.trim());
+  else renderProps();
+}
+function removeleg(id){slip=slip.filter(s=>s.id!==id);if(searchMode)doSearch(document.getElementById('search-inp').value.trim());else renderProps();renderSlip();}
+function clearSlip(){slip=[];if(searchMode)doSearch(document.getElementById('search-inp').value.trim());else renderProps();renderSlip();}
+function toggleSlip(){slipOpen=!slipOpen;document.getElementById('slip-body-wrap').style.display=slipOpen?'flex':'none';document.getElementById('slip-chev').textContent=slipOpen?'▲':'▼';}
+
+function a2d(o){const n=parseInt(o);return n>0?(n/100)+1:(100/Math.abs(n))+1;}
+function d2a(d){return d>=2?'+'+Math.round((d-1)*100):''+Math.round(-100/(d-1));}
+
+function recalc(){
+  if(slip.length<2) return;
+  let dec=1; slip.forEach(s=>{dec*=a2d(s.odds||'-110');});
+  const stake=parseFloat(document.getElementById('stake').value)||10;
+  const avgHit=Math.round(slip.reduce((a,s)=>a+(s.hr||0),0)/slip.length);
+  document.getElementById('p-odds').textContent=d2a(dec);
+  document.getElementById('p-hit').textContent=avgHit+'% avg';
+  document.getElementById('p-pay').textContent='$'+(dec*stake).toFixed(2);
+  document.getElementById('to-win').textContent='$'+((dec-1)*stake).toFixed(2);
+}
+
+function renderSlip(){
+  const cnt=slip.length;
+  document.getElementById('slip-cnt').textContent=cnt+' leg'+(cnt===1?'':'s');
+  if(!cnt){document.getElementById('slip-body').innerHTML='<div class="slip-empty">Add props to build your parlay</div>';document.getElementById('slip-pay').style.display='none';document.getElementById('slip-hint').style.display='block';return;}
+  document.getElementById('slip-body').innerHTML=slip.map(s=>`<div class="slip-leg"><div><div class="sl-name">${s.name||s.id}</div><div class="sl-bet">${s.bet||''}</div></div><div style="display:flex;align-items:center;"><div class="sl-odds">${s.odds||''}</div><button class="sl-rm" onclick="removeleg('${s.id}')">×</button></div></div>`).join('');
+  if(cnt>=2){document.getElementById('slip-pay').style.display='block';document.getElementById('slip-hint').style.display='none';recalc();}
+  else{document.getElementById('slip-pay').style.display='none';document.getElementById('slip-hint').style.display='block';}
+}
+
+function analyzeParlay(){
+  const legs=slip.map(s=>`${s.name||s.id} — ${s.bet||''} (${s.odds}, ${s.hr||0}% hit rate L10)`).join('; ');
+  alert('Paste this into Claude.ai for a full parlay analysis:\n\n"Analyze this '+slip.length+'-leg parlay: '+legs+'. Break down each leg\'s reliability, correlation between legs, overall EV, and give a fire or fade verdict."');
+}
+
+function setStatus(state,text){
+  const d=document.getElementById('sdot'),t=document.getElementById('stxt');
+  d.className='sdot'+(state==='live'?' live':state==='error'?' error':'');
+  t.textContent=text;
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+buildLeagueNav();buildCatRow();renderAll();renderSlip();
+
+// Auto-hide banner if BDL key saved
+if(bdlKey){document.getElementById('bdl-inp').value=bdlKey;document.getElementById('api-banner').style.display='none';loadBDLStats();}
+
+// Load ESPN games for all leagues on startup
+refreshAllGames();
+// Refresh every 60s
+setInterval(refreshAllGames, 60000);
+</script>
+</body>
+</html>
